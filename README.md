@@ -93,3 +93,28 @@ xiaoyaliu/alist
 修改/.github/workflows/docker.yaml文件
 添加 schedule即可定时执行(此处cron使用UTC时区)
 ![](doc/定时执行.png)
+
+---
+
+## 实测排障记录（2026-11 n8n 转存）
+
+**结论：本 fork 的 workflow 已改为「`docker pull` → `docker save` → `skopeo copy docker-archive`」方案**，以解决 OCI zstd 层问题。
+
+### 关键坑（踩过的雷，供后续复用）
+
+1. **新版 n8n（2.x）用 OCI zstd 压缩层**（前几层 `application/vnd.oci.image.layer.v1.tar+zstd`）
+   - 阿里云个人仓库**不支持 zstd 层**，直接 `docker push` / `skopeo copy --format v2s2` 都报 `blob type invalid`
+   - **解决**：`docker pull`（解压 zstd）→ `docker save`（强制 gzip 层）→ `skopeo copy docker-archive:...` 到阿里云
+   - 症状：日志 `error from registry: blob type invalid` 或 `uploading layer chunked: unknown: blob type invalid`
+
+2. **GitHub runner 磁盘不足**（`no space left on device`）
+   - `easimon/maximize-build-space` 会把 `/var/lib/docker` 重挂到小 LVM 卷，大镜像放不下
+   - **解决**：**移除 `maximize-build-space` 步骤**（默认根分区 87GB 可用足够）
+
+3. **buildx setup 步骤多余**：纯 `docker login/pull/tag/push` 转存**不需要** `docker/setup-buildx-action`，且该步骤在 runner 上易失败，**直接移除**
+
+4. **GitHub secret 更新 API**：字段名必须是 **`encrypted_value`**（不是 `value`），且值需用 **repo public key + PyNaCl `crypto_box_seal`** 加密，否则 422 `encrypted_value wasn't supplied`
+
+5. **阿里云访问凭证失效**：`docker login` 报 `unauthorized: authentication required` → 到阿里云控制台「访问凭证」重置密码，本地 `docker login` + GitHub secret 都更新
+
+6. **转存后清理**（约定）：每次转存完成后清空 `images.txt`（注释形式保留），阿里云上测试镜像与正式镜像共享层、不占额外空间，删除需控制台或 AccessKey
