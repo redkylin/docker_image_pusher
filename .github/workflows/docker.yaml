@@ -44,8 +44,6 @@ jobs:
       run: |
         sudo apt-get update -qq && sudo apt-get install -y -qq skopeo >/dev/null 2>&1 || echo "skopeo install failed, trying alternate"
         docker login -u $ALIYUN_REGISTRY_USER -p $ALIYUN_REGISTRY_PASSWORD $ALIYUN_REGISTRY
-        # 检查 n8n manifest 格式
-        docker buildx imagetools inspect n8nio/n8n:latest 2>&1 | head -5 || true
         # 数据预处理,判断镜像是否重名
         declare -A duplicate_images
         declare -A temp_map
@@ -110,10 +108,7 @@ jobs:
             fi
             new_image="$ALIYUN_REGISTRY/$ALIYUN_NAME_SPACE/$name_space_prefix$image_name_tag"
             echo "target: $new_image"
-            # 强制转成 Docker v2 schema 2
-            skopeo inspect --config docker://"$image" 2>&1 | head -30 || true
-            echo "--- LAYERS TYPE ---"
-            skopeo inspect docker://"$image" 2>&1 | grep -iE "mediaType|digest|size" | head -20 || true
+            # OCI zstd 层需转 gzip: docker pull -> docker save -> skopeo copy docker-archive
             docker pull --platform linux/amd64 "$image" && docker save "$image" -o /tmp/img.tar && skopeo copy --format v2s2 docker-archive:/tmp/img.tar docker://"$new_image" --dest-creds "$ALIYUN_REGISTRY_USER:$ALIYUN_REGISTRY_PASSWORD" || { echo "::error::SAVE+PUSH FAILED for $image"; exit 1; }
             rm -f /tmp/img.tar
             echo "复制完成: $image -> $new_image"
