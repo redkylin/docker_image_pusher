@@ -111,6 +111,6 @@ jobs:
             new_image="$ALIYUN_REGISTRY/$ALIYUN_NAME_SPACE/$name_space_prefix$image_name_tag"
             echo "target: $new_image"
             # 强制转成 Docker v2 schema 2
-            skopeo copy --format v2s2 docker://"$image" docker://"$new_image" --dest-creds "$ALIYUN_REGISTRY_USER:$ALIYUN_REGISTRY_PASSWORD" || { echo "::error::SKOPEO COPY FAILED for $image"; exit 1; }
+            skopeo copy --override-os linux --override-arch amd64 --format v2s2 docker://"$image" docker://"$new_image" --dest-creds "$ALIYUN_REGISTRY_USER:$ALIYUN_REGISTRY_PASSWORD" || { echo "::error::SKOPEO COPY FAILED for $image"; exit 1; }
             echo "复制完成: $image -> $new_image"
         done < images.txt
