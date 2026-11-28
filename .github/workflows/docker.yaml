@@ -114,6 +114,6 @@ jobs:
             skopeo inspect --config docker://"$image" 2>&1 | head -30 || true
             echo "--- LAYERS TYPE ---"
             skopeo inspect docker://"$image" 2>&1 | grep -iE "mediaType|digest|size" | head -20 || true
-            docker pull --platform linux/amd64 "$image" && docker tag "$image" "$new_image" && docker push "$new_image" || { echo "::error::DOCKER PUSH FAILED for $image"; exit 1; }
+            docker buildx build --platform linux/amd64 --provenance=false --push -t "$new_image" --build-context base="docker://$image" "docker://$image" || { echo "::error::BUILDX PUSH FAILED for $image"; exit 1; }
             echo "复制完成: $image -> $new_image"
         done < images.txt
