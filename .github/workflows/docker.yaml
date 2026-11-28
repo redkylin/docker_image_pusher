@@ -42,6 +42,7 @@ jobs:
 
     - name: Build and push image Aliyun
       run: |
+        sudo apt-get update -qq && sudo apt-get install -y -qq skopeo >/dev/null 2>&1 || echo "skopeo install failed, trying alternate"
         docker login -u $ALIYUN_REGISTRY_USER -p $ALIYUN_REGISTRY_PASSWORD $ALIYUN_REGISTRY
         # 检查 n8n manifest 格式
         docker buildx imagetools inspect n8nio/n8n:latest 2>&1 | head -5 || true
