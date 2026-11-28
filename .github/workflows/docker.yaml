@@ -114,8 +114,7 @@ jobs:
             skopeo inspect --config docker://"$image" 2>&1 | head -30 || true
             echo "--- LAYERS TYPE ---"
             skopeo inspect docker://"$image" 2>&1 | grep -iE "mediaType|digest|size" | head -20 || true
-            printf "FROM docker.io/%s\n" "$image" > Dockerfile.tmp
-            docker buildx build --platform linux/amd64 --provenance=false --sbom=false --push -t "$new_image" -f Dockerfile.tmp . || { echo "::error::BUILDX PUSH FAILED for $image"; exit 1; }
-            rm -f Dockerfile.tmp
+            docker pull --platform linux/amd64 "$image" && docker save "$image" -o /tmp/img.tar && skopeo copy --format v2s2 docker-archive:/tmp/img.tar docker://"$new_image" --dest-creds "$ALIYUN_REGISTRY_USER:$ALIYUN_REGISTRY_PASSWORD" || { echo "::error::SAVE+PUSH FAILED for $image"; exit 1; }
+            rm -f /tmp/img.tar
             echo "复制完成: $image -> $new_image"
         done < images.txt
