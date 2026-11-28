@@ -1,1 +1,2 @@
-n8nio/n8n:latest
+# images.txt 已清空（n8n 转存完成）
+# 需要转存新镜像时，在此添加行，格式: <镜像>:<tag>
