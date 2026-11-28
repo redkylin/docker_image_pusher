@@ -1,4 +1,1 @@
-v2fly/v2fly-core:latest
-xjasonlyu/tun2socks:latest
-
 n8nio/n8n:latest
