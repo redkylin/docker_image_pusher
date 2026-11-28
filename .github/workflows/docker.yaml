@@ -140,7 +140,16 @@ jobs:
             echo "docker tag $image $new_image"
             docker tag $image $new_image
             echo "docker push $new_image"
+            set +e
             docker push $new_image
+            PUSH_RC=$?
+            set -e
+            if [ $PUSH_RC -ne 0 ]; then
+              echo "::error::DOCKER PUSH FAILED for $new_image (rc=$PUSH_RC)"
+              docker push $new_image 2>&1 || true
+              echo "::warning::Push retry also attempted"
+              exit $PUSH_RC
+            fi
             echo "开始清理磁盘空间"
             echo "=============================================================================="
             df -hT
